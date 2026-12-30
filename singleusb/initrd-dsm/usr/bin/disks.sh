@@ -254,6 +254,17 @@ dtModel() {
     else
       COUNT=0
       POWER_LIMIT=""
+      SINGLE_NVME=0
+      grep -wq "usbasinternal" /proc/cmdline 2>/dev/null && SINGLE_NVME=1
+      _rootlbl="$(/sbin/blkid -L SYNOROOT 2>/dev/null)"
+      _rootdisk=""
+      if [ -n "${_rootlbl}" ]; then
+        _rootbase="$(basename "${_rootlbl}")"
+        case "${_rootbase}" in
+          *p[0-9]*) _rootdisk="$(echo "${_rootbase}" | sed -E 's/p[0-9]+$//')" ;;
+          *) _rootdisk="$(echo "${_rootbase}" | sed -E 's/[0-9]+$//')" ;;
+        esac
+      fi
       for F in $(LC_ALL=C printf '%s\n' /sys/block/nvme* | sort -V); do
         [ ! -e "${F}" ] && continue
         PCIEPATH="$(grep 'pciepath' "${F}/device/syno_block_info" 2>/dev/null | cut -d'=' -f2)"
@@ -261,11 +272,33 @@ dtModel() {
           _log "unknown: ${F}"
           continue
         fi
-        if [ "${BOOTDISK_PCIEPATH}" = "${PCIEPATH}" ]; then
+        _fname="$(basename "${F}")"
+        if [ -n "${_rootdisk}" ] && [ "${_fname}" = "${_rootdisk}" ]; then
+          COUNT=$((COUNT + 1))
+          {
+            echo "    nvme_slot@${COUNT} {"
+            echo "        pcie_root = \"${PCIEPATH}\";"
+            echo '        port_type = "internal";'
+            echo "    };"
+          } >>"${DEST}"
+          continue
+        fi
+        if [ "${BOOTDISK_PCIEPATH}" = "${PCIEPATH}" ] && [ "${SINGLE_NVME}" = "0" ]; then
           _log "bootloader: ${F}"
           continue
         fi
         grep -q "pcie_root = \"${PCIEPATH}\";" ${DEST} && continue # An nvme controller only recognizes one disk
+        if [ "${SINGLE_NVME}" = "1" ] && [ "${BOOTDISK_PCIEPATH}" = "${PCIEPATH}" ]; then
+          COUNT=$((COUNT + 1))
+          {
+            echo "    internal_slot@${COUNT} {"
+            echo "        nvme {"
+            echo "            pcie_root = \"${PCIEPATH}\";"
+            echo "        };"
+            echo "    };"
+          } >>"${DEST}"
+          continue
+        fi
         [ $((${#POWER_LIMIT} + 2)) -gt 30 ] && break               # POWER_LIMIT string length limit 30 characters
         POWER_LIMIT="${POWER_LIMIT:+${POWER_LIMIT},}0"
         COUNT=$((COUNT + 1))
@@ -337,7 +370,7 @@ dtModel() {
   __set_conf_kv "maxdisks" "${MAXDISKS:-0}"
   _log "maxdisks=${MAXDISKS:-0}"
 
-  if grep -q "nvme_slot@" "${DEST}" 2>/dev/null; then
+  if grep -qE "nvme_slot@|nvme \{" "${DEST}" 2>/dev/null; then
     __set_conf_kv "supportnvme" "yes"
     __set_conf_kv "support_m2_pool" "yes"
     #__set_conf_kv "support_ssd_cache" "yes"  # block nvmesystem addon
@@ -384,9 +417,10 @@ dtUpdate() {
   dtc -I dtb -O dts /etc/model.dtb >"${TEMP_DTS}"
   sata_slot_find="$(sed -n "/pcie_root = \"${PCIEPATH}\";/{N;/ata_port = <0x$(printf '%02X' ${ATAPORT})>;/p}" "${TEMP_DTS}" 2>/dev/null)"
   nvme_slot_find="$(sed -n "/pcie_root = \"${PCIEPATH}\";/{N;/port_type = \"ssdcache\";/p}" "${TEMP_DTS}" 2>/dev/null)"
+  internal_nvme_find="$(sed -n "/nvme {/{N;/pcie_root = \"${PCIEPATH}\";/p}" "${TEMP_DTS}" 2>/dev/null)"
   usb_slot_find="$(sed -n "/usb3 {/{N;/usb_port = \"${USBPORT}\";/p}" "${TEMP_DTS}" 2>/dev/null)"
   rm -f "${TEMP_DTS}"
-  if [ -n "${sata_slot_find}" ] || [ -n "${nvme_slot_find}" ] || [ -n "${usb_slot_find}" ]; then
+  if [ -n "${sata_slot_find}" ] || [ -n "${nvme_slot_find}" ] || [ -n "${internal_nvme_find}" ] || [ -n "${usb_slot_find}" ]; then
     _log "${F} is in the model.dts"
     return 0
   fi

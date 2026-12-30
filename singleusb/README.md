@@ -101,3 +101,14 @@ Or use the compressed archive if available (zstd -dc ... | dd ...).
   boot speed; `SYNO_ENABLE_PHY_LED` warning appears on non-Synology hardware.
 - Shutdown fix relies on `usbasinternal` in `/proc/cmdline`; standard loader+SATA
   builds must not skip `unbindusb.sh` unless their root is also on USB.
+
+## Dual-bus update (NVMe + SATA, image v1.1)
+
+Same 28 GiB image content works on SATA or NVMe:
+- p1 8 GiB `SYNOROOT` ext4 root, p2 2 GiB swap, p3 13.7 GiB `SYNOVOL1` ext4 `/volume1`, p4 64 MiB ESP `RR1`, p5 `RR2`, p6 `RR3`, p7 BIOS.
+- Kernel patches in `kernel-src/drivers/nvme/host/` name the NVMe namespace `sata1` and expose `driver=ahci`, `ata_port_no=0` in `syno_block_info`; DSM sees the same `/dev/sata1p1` and `/dev/sata1p3` paths as SATA.
+- EFI GRUB prefix `(,gpt4)/boot/grub`; `root=auto` resolves `SYNOROOT`.
+- `initrd-dsm/usr/bin/disks.sh` and `linuxrc.syno.impl` updated; `usr/syno/share/rootdevice.sh` resolves root by label.
+- Restored `/etc/space` volume history so `s00_synocheckfstab` mounts `/dev/sata1p3` on `/volume1`.
+- Added Mesa 20.2.6 `iris_dri.so` and `swrast_dri.so` to `SurveillanceVisualStation/.../usr/lib/prebuild/dri` (built against stretch glibc sysroot; keep `i965_dri.so`).
+- VM validation (NVMe UEFI + SATA AHCI): kernel 5.10.55, `/dev/sata1p1` root, `/dev/sata1p3` `/volume1` rw, `syno-kernel-modules-load` active, `SurveillanceVisualStation` running, Chrome running with original DRM arguments.

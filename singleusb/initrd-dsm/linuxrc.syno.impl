@@ -144,14 +144,6 @@ SYNOLoadHDMIDriver()
 			# display logo
 			# we show logo immediately to shorten the black screen period.
 			if [ "i915" = ${module} ]; then
-				_n=0
-				while [ ${_n} -lt 5 ] && [ ! -c /dev/fb0 ]; do
-					sleep 1
-					_n=$((_n + 1))
-				done
-				if [ -c /dev/fb0 ]; then
-					/bin/gzip -dc /usr/syno/bin/nvr_logo_fb.raw.gz > /dev/fb0 2>/dev/null || true
-				fi
 				if [ "vs600fl" = "$UniqueModel" ]; then
 					/usr/syno/bin/drm_tool_fl /usr/syno/bin/nvr_logo_yuyv422_fl.raw 1920 1080&
 				else
@@ -252,11 +244,13 @@ fi
 if grep -wq "usbasinternal" /proc/cmdline 2>/dev/null; then
     _wait=0
     while [ ${_wait} -lt 45 ]; do
+        _rootdev="$(/sbin/blkid -L SYNOROOT 2>/dev/null)"
+        [ -n "${_rootdev}" ] && [ -b "${_rootdev}" ] && break
         [ -b /dev/sata1p1 ] && [ -d /sys/block/sata1 ] && break
         sleep 1
         _wait=$((_wait + 1))
     done
-    echo "Single-USB wait: sata1/sata1p1 ready after ${_wait}s"
+    echo "Single-disk wait: root ready after ${_wait}s (${_rootdev:-/dev/sata1p1})"
 fi
 
 /addons/addons.sh patches
@@ -415,9 +409,9 @@ AutoInstall()
 #
 ProcDiskList=`/usr/syno/bin/synodiskport -installable_disk_list 2>/dev/null`
 
-if [ "0" != "${MaxDisks}" ] && [ "x" = "x${ProcDiskList}" ]; then
-	touch /.nodisk
-	Exit 1 "DISK NOT INSTALLED"
+if [ "0" != "${MaxDisks}" ] && [ "x" = "x${ProcDiskList}" ] && [ ! -b "$(/sbin/blkid -L SYNOROOT 2>/dev/null)" ]; then
+        touch /.nodisk
+        Exit 1 "DISK NOT INSTALLED"
 fi
 
 if [ -f /.unidentified ]; then
@@ -434,6 +428,31 @@ fi
 # check if RootRaid status
 #
 CheckRootRaidStatus
+
+# Resolve dynamic root device (label SYNOROOT) for SATA/NVMe/USB single-disk images
+if [ "$RootRawDevice" = "auto" ] || [ ! -b "$RootRawDevice" ]; then
+        _rw=0
+        while [ ${_rw} -lt 45 ]; do
+                _rd="$(/sbin/blkid -L SYNOROOT 2>/dev/null)"
+                [ -n "${_rd}" ] && [ -b "${_rd}" ] && break
+                sleep 1
+                _rw=$((_rw + 1))
+        done
+        RootDevice="$(GetRootDevice)"
+
+# Single-disk dual-bus aliases: expose NVMe volume as legacy sata1p3 for DSM storage scripts
+_vol="$(/sbin/blkid -L SYNOVOL1 2>/dev/null)"
+if [ -n "${_vol}" ]; then
+    case "${_vol}" in
+        /dev/nvme*)
+            _nvmedisk="$(echo "${_vol}" | sed -E 's/p[0-9]+$//')"
+            ln -sf "${_nvmedisk}" /dev/sata1
+            ln -sf "${_vol}" /dev/sata1p3
+            ;;
+    esac
+fi
+        echo "Dynamic root device: ${RootDevice} (waited ${_rw}s)"
+fi
 
 #
 # check RootRaid compatible bit
