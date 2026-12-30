@@ -33,9 +33,11 @@ sudo diskutil eject /dev/diskN
 
 ## First login
 
-- Web UI: `https://<device-ip>:5001` (port 5000 is optional; use HTTPS for login)
-- SSH: `admin@<device-ip>`
+- Web UI: `https://<device-ip>:5001` (port 5000 HTTP optional; use HTTPS 5001 for login)
 - Temporary password: `SynoAdmin1234` — change it immediately after first login.
+- SSH is disabled by default in this image; enable it in Control Panel -> Terminal & SNMP if needed.
+- First boot on different hardware may show Synology "Update your data and settings"
+  migration wizard; choose the update/migrate option (do not delete data) and finish setup.
 - Do not enable automatic DSM updates on this custom kernel/image.
 
 ## Included fixes
