@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<spaces>
+	<space path="/dev/sata1p3" reference="/volume1" uuid="/dev/sata1p3" device_type="3" drive_type="0" container_type="2" limited_raidgroup_num="0" space_id="" >
+		<device>
+		</device>
+		<reference>
+			<volume path="/volume1" dev_path="/dev/sata1p3" uuid="/dev/sata1p3" type="ext4">
+			</volume>
+		</reference>
+	</space>
+</spaces>
