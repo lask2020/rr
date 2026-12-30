@@ -1,0 +1,11 @@
+[Unit]
+Description=synoindex check if there are any synoindex-related packages
+Conflicts=synoindex-stopdaemon.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+Slice=synoindex.slice
+
+[X-Synology]

@@ -4,12 +4,14 @@ This repository collects the source changes used to boot and run `DSM 7.1.1-5004
 (`geminilakevs` / `VS600HD` / kernel `5.10.55+`) from **one USB flash drive**
 (loader + DSM system + `/volume1`) instead of separate loader USB and SATA disk.
 
-Tested in Proxmox VM 401 with a single USB image exposed as `usb0`:
+Tested in Proxmox VM 401 with a single USB image exposed as `usb0`, and on
+physical NUC5CPYH (Braswell, BIOS PYBSWCEL.86A.0027.2015.0507.1758):
 - kernel `5.10.55+`
 - `/` = `/dev/sata1p1` (ext4 rw)
 - `/volume1` = `/dev/sata1p3` (ext4 rw)
 - `SurveillanceVisualStation` package installed and `running`
 - HTTP 5000 `webapi/query.cgi` returns `200`
+- shutdown powers off; VisualStation login renders over HDMI/i915
 
 ## Contents
 
@@ -26,6 +28,11 @@ Tested in Proxmox VM 401 with a single USB image exposed as `usb0`:
   - `linuxrc.syno.impl`: add `usb-storage` and `uas` to `USB_MODULES`, and wait for `/dev/sata1p1` before switch_root.
 - `patches/rr-26.9.0-loader.patch`, `rr-src/`: RR v26.9.0 changes (`geminilakevs` platform, `VS600HD`/`VS600FL` model mapping in `boot.sh`, 50047 init/post-init addon patch files).
 - `loader/user-config.yml`: the `RR1` config used (includes `usbasinternal: "true"`, `cmdline.root: /dev/sata1p1`, `platform: geminilakevs`, `model: VS600HD`; update serial/MAC for your hardware).
+- `rootfs/`: DSM system-partition overlay fixes (login token, single-USB shutdown
+  fix, boot-logo clear service, trimmed boot units, persistent journal).
+- `RELEASE_NOTES.md`, `SHA256SUMS`: release image checksums, flashing/login notes.
+  Release tag: `vs600hd-single-usb-1.0` (assets split into 3 parts under GitHub
+  2 GiB limit; reassemble with `cat part* > .img.zst`).
 - `scripts/build-kernel.sh`, `scripts/patch-grub-efi.sh`: helper scripts.
 
 ## Build
@@ -85,5 +92,12 @@ Or use the compressed archive if available (zstd -dc ... | dd ...).
 ## Known limitations
 
 - This is a custom single-USB layout, not the standard RR "loader USB + internal SATA disk" flow.
-- `synoindex-checkpackage.service` and `SynoSwInitLed.service` remain failed in the VM; the display/`vsmonitor` failure in Proxmox is due to `virtio_gpu` while the package only ships `i965_dri.so` (no `swrast_dri.so`/`iris_dri.so`). Hardware validation on NUC14MNK N97 requires an `iris_dri.so`/Mesa stack for Gen12.
-- Physical hardware validation has not been completed in the original environment.
+- Intel Gen12/N97 requires an `iris_dri.so` Mesa stack built against DSM glibc
+  (glibc 2.26) and kernel `i915` Gen12 support; this release only ships `i965_dri.so`.
+  NUC5CPYH Braswell works with `i965`.
+- `synopkg status SurveillanceVisualStation` may report a status-script error while
+  Chromium/vsmonitor runs normally.
+- `synoindex-checkpackage.service` and `SynoSwInitLed.service` are trimmed/no-op for
+  boot speed; `SYNO_ENABLE_PHY_LED` warning appears on non-Synology hardware.
+- Shutdown fix relies on `usbasinternal` in `/proc/cmdline`; standard loader+SATA
+  builds must not skip `unbindusb.sh` unless their root is also on USB.

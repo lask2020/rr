@@ -1,0 +1,11 @@
+[Unit]
+Description=RR addon wol daemon
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/wol.sh
+
+[Install]
+WantedBy=multi-user.target

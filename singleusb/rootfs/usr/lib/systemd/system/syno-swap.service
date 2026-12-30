@@ -1,0 +1,15 @@
+[Unit]
+Description=Synology swap
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+After=sas_early_initial.service
+Before=sysinit.target systemd-udevd.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/syno/lib/systemd/scripts/swap-off.sh
+
+[X-Synology]

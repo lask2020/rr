@@ -1,0 +1,13 @@
+[Unit]
+Description=Notify all idle drives after bootup done
+IgnoreOnIsolate=no
+DefaultDependencies=yes
+After=syno-spacetable-update.service syno-bootup-done.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[X-Synology]
+NameI18n=service:service_notify_idle_drive

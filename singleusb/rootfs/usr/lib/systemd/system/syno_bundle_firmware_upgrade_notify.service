@@ -1,0 +1,12 @@
+[Unit]
+Description=Notification for firmware upgrade result
+After=synosysnotify.service syno-bootup-done.service
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+TimeoutStartSec=1260
+
+[X-Synology]

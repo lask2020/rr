@@ -1,0 +1,11 @@
+[Unit]
+Description=Clear fb0 boot logo after VisualStation starts
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/syno/lib/systemd/scripts/clear-bootlogo.sh
+
+[Install]
+WantedBy=multi-user.target

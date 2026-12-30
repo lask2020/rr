@@ -1,0 +1,12 @@
+[Unit]
+Description=Notify bundle drive update after bootup done
+IgnoreOnIsolate=yes
+DefaultDependencies=yes
+After=syno-bootup-done.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[X-Synology]

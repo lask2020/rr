@@ -1,0 +1,11 @@
+[Unit]
+Description=Check disk compatiblity.
+After=syno-space.target syno-bootup-done.service
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[X-Synology]

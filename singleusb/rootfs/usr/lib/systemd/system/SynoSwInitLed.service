@@ -1,0 +1,13 @@
+[Unit]
+Description=Software Init Led for support led v2 models
+DefaultDependencies=no
+After=syno-kernel-modules-load.service
+Requisite=syno-kernel-modules-load.service
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+
+[X-Synology]

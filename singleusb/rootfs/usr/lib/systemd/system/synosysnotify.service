@@ -1,0 +1,14 @@
+[Unit]
+Description=Prepare notification cache data
+IgnoreOnIsolate=yes
+Requisite=syno-kernel-modules-load.service
+After=nss-user-lookup.target syno-kernel-modules-load.service
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+ExecStartPost=/usr/syno/lib/systemd/scripts/synodsmnotifyqueue.sh
+RemainAfterExit=yes
+
+[X-Synology]

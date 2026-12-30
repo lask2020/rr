@@ -1,0 +1,23 @@
+[Unit]
+Description=PostgreSQL adapter
+Requisite=syno-share.target syno-volume.target
+After=network.target syno-share.target syno-volume.target syno-bootup-done.target
+Wants=pgsql-adapter.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/lib/systemd/scripts/pgsql.sh stop
+ExecReload=/usr/lib/systemd/scripts/pgsql.sh reload
+KillMode=none
+OOMScoreAdjust=-999
+TimeoutStartSec=0
+TimeoutStopSec=130s
+StandardOutput=syslog
+StandardError=syslog
+SyslogLevel=err
+
+[X-Synology]
+NameI18n=helptoc:system_database
+NanoUpdateDisplay=yes

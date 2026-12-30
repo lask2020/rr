@@ -1,0 +1,22 @@
+[Unit]
+Description=System Logger Daemon
+DefaultDependencies=no
+Wants=systemd-journald.service
+After=systemd-journald.service
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/syno/lib/systemd/scripts/syslog-ng.sh start-pre
+ExecStart=/bin/true
+ExecStopPost=/usr/syno/lib/systemd/scripts/syslog-ng.sh stop-post
+ExecReload=/usr/syno/lib/systemd/scripts/syslog-ng.sh reload
+StandardOutput=null
+Restart=always
+Slice=syno_dsm_internal.slice
+OOMScoreAdjust=-999
+
+[X-Synology]
+NameI18n=helptoc:logcenter
+Name=Log Center
+

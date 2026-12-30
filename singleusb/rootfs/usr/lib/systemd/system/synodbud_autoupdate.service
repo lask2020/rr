@@ -1,0 +1,14 @@
+[Unit]
+Description=Synology Database AutoUpdate
+DefaultDependencies=no
+IgnoreOnIsolate=yes
+Requisite=network-online.target syno-volume.target syno-bootup-done.target
+After=network-online.target syno-volume.target syno-bootup-done.target synocrond.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+TimeoutStartSec=0
+
+[X-Synology]

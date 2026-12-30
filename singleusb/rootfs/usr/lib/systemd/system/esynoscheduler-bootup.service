@@ -1,0 +1,14 @@
+[Unit]
+Description=Synology Event-based Task Scheduler Bootup Trigger
+After=syno-login.target
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/syno/sbin/esynoscheduler --initConfig
+ExecStartPre=-/usr/syno/sbin/esynoscheduler --clearStatusAll
+ExecStart=/bin/true
+TimeoutStartSec=0
+
+[X-Synology]

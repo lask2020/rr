@@ -1,0 +1,14 @@
+[Unit]
+Description=Notify system is detected for unsupported drive
+After=syno-space.target syno-bootup-done.service
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+TimeoutStartSec=0
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+
+[X-Synology]
+DefaultEnable=yes

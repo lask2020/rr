@@ -144,6 +144,14 @@ SYNOLoadHDMIDriver()
 			# display logo
 			# we show logo immediately to shorten the black screen period.
 			if [ "i915" = ${module} ]; then
+				_n=0
+				while [ ${_n} -lt 5 ] && [ ! -c /dev/fb0 ]; do
+					sleep 1
+					_n=$((_n + 1))
+				done
+				if [ -c /dev/fb0 ]; then
+					/bin/gzip -dc /usr/syno/bin/nvr_logo_fb.raw.gz > /dev/fb0 2>/dev/null || true
+				fi
 				if [ "vs600fl" = "$UniqueModel" ]; then
 					/usr/syno/bin/drm_tool_fl /usr/syno/bin/nvr_logo_yuyv422_fl.raw 1920 1080&
 				else

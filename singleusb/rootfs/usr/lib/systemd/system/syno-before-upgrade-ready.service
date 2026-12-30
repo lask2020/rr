@@ -1,0 +1,11 @@
+[Unit]
+Description=Before upgrade ready
+After=multi-user.target
+IgnoreOnIsolate=true
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+
+[X-Synology]

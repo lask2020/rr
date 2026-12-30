@@ -1,0 +1,11 @@
+[Unit]
+Description=Check normal shutdown or improper shutdown
+After=multi-user.target
+IgnoreOnIsolate=yes
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+RemainAfterExit=yes
+
+[X-Synology]
