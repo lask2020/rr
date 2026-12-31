@@ -30,9 +30,9 @@ physical NUC5CPYH (Braswell, BIOS PYBSWCEL.86A.0027.2015.0507.1758):
 - `loader/user-config.yml`: the `RR1` config used (includes `usbasinternal: "true"`, `cmdline.root: /dev/sata1p1`, `platform: geminilakevs`, `model: VS600HD`; update serial/MAC for your hardware).
 - `rootfs/`: DSM system-partition overlay fixes (login token, single-USB shutdown
   fix, boot-logo clear service, trimmed boot units, persistent journal).
-- `RELEASE_NOTES.md`, `SHA256SUMS`: release image checksums, flashing/login notes.
-  Release tag: `vs600hd-single-usb-1.0` (assets split into 3 parts under GitHub
-  2 GiB limit; reassemble with `cat part* > .img.zst`).
+- `RELEASE_NOTES.md`, `SHA256SUMS`: consolidated v1.2 release notes/checksums.
+  Release tag: `vs600hd-1.2` (single release with two options: flash-drive image
+  parts + single-file NVMe/SATA installer).
 - `scripts/build-kernel.sh`, `scripts/patch-grub-efi.sh`: helper scripts.
 
 ## Build
@@ -112,3 +112,24 @@ Same 28 GiB image content works on SATA or NVMe:
 - Restored `/etc/space` volume history so `s00_synocheckfstab` mounts `/dev/sata1p3` on `/volume1`.
 - Added Mesa 20.2.6 `iris_dri.so` and `swrast_dri.so` to `SurveillanceVisualStation/.../usr/lib/prebuild/dri` (built against stretch glibc sysroot; keep `i965_dri.so`).
 - VM validation (NVMe UEFI + SATA AHCI): kernel 5.10.55, `/dev/sata1p1` root, `/dev/sata1p3` `/volume1` rw, `syno-kernel-modules-load` active, `SurveillanceVisualStation` running, Chrome running with original DRM arguments.
+
+## Consolidated release v1.2 (flash image + USB installer)
+
+All earlier release tags were removed and consolidated into one release,
+`vs600hd-1.2`:
+
+- **Flash drive version**: `vs600hd-28g.img.xz.part00..02`; join the three parts
+  into `vs600hd-28g.img.xz` and open it directly in balena Etcher (32 GB USB
+  flash or larger). Boots the same disk image directly from USB.
+- **USB installer version**: `vs600hd-installer.img.xz` (single file, under
+  GitHub's 2 GiB limit); open directly in balena Etcher and write to a 16 GiB+
+  USB flash. On first boot it downloads the image parts from the same release,
+  verifies SHA256, writes the raw image to the first blank internal NVMe/SATA
+  disk >= 28 GiB, and reboots. The internal disk then boots without the USB.
+  Script: `installer/pre.sh`.
+- Verified in VM 401: installer download/verify/write to `/dev/nvme0n1`, then
+  VM stopped and USB removed; NVMe booted alone with kernel 5.10.55+, model
+  `VS-600hd`, `/volume1` rw and `SurveillanceVisualStation` running (HTTPS 5001
+  query API 200 at ~135 s).
+- Image parts also boot directly when attached as a USB disk in VM 401, with
+  the same `/dev/sata1p1` root, `/volume1`, and package-running evidence.
